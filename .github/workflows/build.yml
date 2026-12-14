@@ -1,4 +1,3 @@
-
 name: Build Potato Music
 
 on:
@@ -23,13 +22,20 @@ jobs:
 
       - name: Extract project
         run: |
-          mkdir project
-          unzip -o PotatoMusic-listo-para-compilar.zip -d project
+          ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "No se encontró el ZIP del proyecto"
+            exit 1
+          fi
+          mkdir extracted
+          unzip -o "$ZIP" -d extracted
+          PROJECT_DIR=$(find extracted -name build.gradle -printf '%h\n' | head -n 1)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build mod
-        run: gradle -p project build --no-daemon
+        run: gradle -p "$PROJECT_DIR" build --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: PotatoMusic-Fabric-1.21.1
-          path: project/build/libs/*.jar
+          path: extracted/**/build/libs/*.jar
